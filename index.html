@@ -124,12 +124,22 @@ let fireCooldown=0,tagCooldown=0,spawnClock=0,toastTimer=0;
 let audioCtx=null,musicGain=null,fxGain=null,musicOsc=[],muted=false,musicVol=.25,fxVol=.55;
 const levels=[
  ['FLIGHT SCHOOL','Learn the controls and collect coins',24],
- ['GOLDEN SKYWAY','Collect coins along the sky route',30],
- ['WINDING CLOUD PASS','Navigate the moving cloud corridor',34],
- ['RIVAL SKY CHASE','Keep pace with the rival aircraft',38],
- ['VIRTUAL TARGET RUN','Tag glowing training targets',42],
- ['ACE OF THE CLOUDS','Complete the advanced sky challenge',48]
+ ['GOLDEN SKYWAY','Collect coins along the sky route',28],
+ ['WINDING CLOUD PASS','Navigate the moving cloud corridor',30],
+ ['RIVAL SKY CHASE','Keep pace with the rival aircraft',32],
+ ['VIRTUAL TARGET RUN','Tag glowing training targets',34],
+ ['ACE OF THE CLOUDS','Complete the advanced sky challenge',36],
+ ['JET STREAM','Ride the faster winds',37],
+ ['SUNSET SPRINT','Hold your line at higher speed',38],
+ ['STORM FRONT','Weave through busier skies',39],
+ ['THUNDER ALLEY','React quickly to incoming hazards',40],
+ ['STRATOSPHERE','Push into the high-speed zone',41],
+ ['MACH CHALLENGE','Stay sharp as the pace climbs',42],
+ ['AFTERBURNER','Survive the blazing sky route',43],
+ ['ELITE SQUADRON','Prove your elite flying skills',44],
+ ['SKY LEGEND','Complete the fastest flight of all',45]
 ];
+const pace=()=>1+(level-1)*.09;
 function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);player.x=Math.max(90,Math.min(player.x||W*.22,W*.45));player.y=player.y||H*.48;makeScenery()}
 addEventListener('resize',resize);
 function makeScenery(){clouds=[];landmarks=[];for(let i=0;i<16;i++)clouds.push({x:Math.random()*W,y:Math.random()*H*.85,s:.5+Math.random()*1.4});for(let i=0;i<10;i++)landmarks.push({x:i*W/4+Math.random()*W,y:H*.78+Math.random()*H*.17,type:i%4})}
@@ -138,48 +148,69 @@ function drawCloud(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillS
 function drawBackground(dt){
  const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#18c4e9');sky.addColorStop(.58,'#9beefa');sky.addColorStop(1,'#e1fbff');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
  // distant cloud banks
- clouds.forEach(c=>{c.x-=dt*(12+c.s*8);if(c.x<-110)c.x=W+100;drawCloud(c.x,c.y,c.s)});
+ clouds.forEach(c=>{c.x-=dt*(12+c.s*8)*pace();if(c.x<-110)c.x=W+100;drawCloud(c.x,c.y,c.s)});
  const horizon=H*.73;ctx.fillStyle='#83d66d';ctx.beginPath();ctx.moveTo(0,horizon+35);for(let x=0;x<=W+30;x+=30)ctx.lineTo(x,horizon+Math.sin((x+world*.18)/95)*18+Math.cos(x/170)*14);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
  ctx.fillStyle='#55b85e';ctx.beginPath();ctx.moveTo(0,H*.88);for(let x=0;x<=W+20;x+=20)ctx.lineTo(x,H*.85+Math.sin((x+world*.4)/130)*17);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
  // winding river
  ctx.strokeStyle='#48c9e8';ctx.lineWidth=17;ctx.beginPath();for(let x=0;x<=W+10;x+=12){let y=H*.91+Math.sin((x+world*.55)/100)*18+Math.sin(x/47)*5;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
- landmarks.forEach(l=>{l.x-=dt*(16+level*2);if(l.x<-90)l.x=W+Math.random()*W;ctx.save();ctx.translate(l.x,l.y);if(l.type===0){ctx.fillStyle='#d7e6e2';roundRect(ctx,-24,-25,48,27,4);ctx.fillStyle='#e9f5f2';ctx.fillRect(-18,-33,36,8);ctx.fillStyle='#769e9d';ctx.fillRect(-14,-18,10,9);ctx.fillRect(5,-18,10,9)}else if(l.type===1){ctx.fillStyle='#6d8c40';for(let j=0;j<4;j++){ctx.beginPath();ctx.moveTo(j*15-25,-5);ctx.lineTo(j*15-17,-37);ctx.lineTo(j*15-8,-5);ctx.fill()}}else if(l.type===2){ctx.fillStyle='#e8e6d3';ctx.fillRect(-29,-10,58,12);ctx.fillStyle='#6d9aab';ctx.fillRect(-21,-23,42,13)}else{ctx.fillStyle='#a8b5a7';ctx.fillRect(-32,-7,64,10);ctx.fillStyle='#697e7d';ctx.fillRect(-22,-20,44,13)}ctx.restore()});
+ landmarks.forEach(l=>{l.x-=dt*18*pace();if(l.x<-90)l.x=W+Math.random()*W;ctx.save();ctx.translate(l.x,l.y);if(l.type===0){ctx.fillStyle='#d7e6e2';roundRect(ctx,-24,-25,48,27,4);ctx.fillStyle='#e9f5f2';ctx.fillRect(-18,-33,36,8);ctx.fillStyle='#769e9d';ctx.fillRect(-14,-18,10,9);ctx.fillRect(5,-18,10,9)}else if(l.type===1){ctx.fillStyle='#6d8c40';for(let j=0;j<4;j++){ctx.beginPath();ctx.moveTo(j*15-25,-5);ctx.lineTo(j*15-17,-37);ctx.lineTo(j*15-8,-5);ctx.fill()}}else if(l.type===2){ctx.fillStyle='#e8e6d3';ctx.fillRect(-29,-10,58,12);ctx.fillStyle='#6d9aab';ctx.fillRect(-21,-23,42,13)}else{ctx.fillStyle='#a8b5a7';ctx.fillRect(-32,-7,64,10);ctx.fillStyle='#697e7d';ctx.fillRect(-22,-20,44,13)}ctx.restore()});
 }
-function drawJet(x,y,scale,color,accent,flip=false,tilt=0,playerJet=false){
- ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.scale(scale*(flip?-1:1),scale);
- // engine glow
- const glow=ctx.createRadialGradient(-40,0,2,-40,0,28);glow.addColorStop(0,'#fff8a6');glow.addColorStop(.35,'#ff9a32aa');glow.addColorStop(1,'#ff7a2200');ctx.fillStyle=glow;ctx.beginPath();ctx.ellipse(-43,0,36,13,0,0,Math.PI*2);ctx.fill();
- // tail fins and wings
- ctx.fillStyle=color;ctx.strokeStyle='#263d42';ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(-20,-4);ctx.lineTo(-37,-31);ctx.lineTo(-10,-20);ctx.lineTo(7,-7);ctx.closePath();ctx.fill();ctx.stroke();
- ctx.beginPath();ctx.moveTo(-20,4);ctx.lineTo(-37,31);ctx.lineTo(-10,20);ctx.lineTo(7,7);ctx.closePath();ctx.fill();ctx.stroke();
- ctx.beginPath();ctx.moveTo(-9,-3);ctx.lineTo(6,-22);ctx.lineTo(45,-10);ctx.lineTo(27,0);ctx.lineTo(45,10);ctx.lineTo(6,22);ctx.lineTo(-9,3);ctx.closePath();ctx.fill();ctx.stroke();
- ctx.beginPath();ctx.moveTo(-38,-4);ctx.lineTo(-49,-13);ctx.lineTo(-24,-10);ctx.lineTo(-10,-3);ctx.lineTo(-24,10);ctx.lineTo(-49,13);ctx.lineTo(-38,4);ctx.closePath();ctx.fill();ctx.stroke();
- // fuselage
- ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-43,0);ctx.lineTo(-24,-7);ctx.lineTo(22,-7);ctx.quadraticCurveTo(42,-6,58,0);ctx.quadraticCurveTo(39,7,22,7);ctx.lineTo(-24,7);ctx.closePath();ctx.fill();ctx.stroke();
- // cockpit
- ctx.fillStyle='#7ce8f4';ctx.strokeStyle='#234955';ctx.beginPath();ctx.moveTo(0,-6);ctx.quadraticCurveTo(12,-20,28,-8);ctx.lineTo(20,-5);ctx.closePath();ctx.fill();ctx.stroke();
- ctx.fillStyle=accent;ctx.fillRect(-22,-2,8,4);if(playerJet){ctx.fillStyle='#d4e85b';ctx.fillRect(-8,12,12,2)}
- ctx.restore();
+function poly(p,fill,line='#35464c'){ctx.beginPath();ctx.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(line){ctx.strokeStyle=line;ctx.lineWidth=1;ctx.stroke()}}
+function flame(x,y){const L=12+player.speed*4+Math.random()*4;poly([x,y-3,x-L,y,x,y+3],'#ff9a32cc',null);poly([x,y-1.5,x-L*.55,y,x,y+1.5],'#fff3a0',null)}
+function star(x,y,r){ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.42:r;ctx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}ctx.closePath();ctx.fillStyle='#d52b2b';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=.6;ctx.stroke()}
+function camo(p,base,dark,blocks){poly(p,base);ctx.save();ctx.clip();ctx.fillStyle=dark;blocks.forEach(b=>ctx.fillRect(...b));ctx.restore()}
+function drawSu57(){
+ const cream='#e8ddbc',grey='#81928c',deep='#3f5152';
+ flame(-54,-4);flame(-54,6);
+ camo([14,-6,-24,-27,-37,-27,-33,-6],cream,grey,[[-30,-18,22,6],[-24,-13,26,7],[-34,-23,9,5]]);
+ poly([-34,-6,-52,-18,-60,-16,-50,-5],cream);
+ camo([-24,-6,-37,-28,-47,-28,-45,-6],grey,deep,[[-42,-23,8,6],[-37,-16,7,6],[-46,-12,7,6]]);
+ poly([-42,-8,-56,-8,-56,-1,-42,0],'#9a7656');poly([-42,2,-56,2,-56,10,-42,10],'#9a7656');
+ camo([70,0,48,-6,30,-9,-40,-8,-52,-2,-70,0,-52,2,-42,4,-34,10,16,10,46,5],cream,grey,[[-44,-10,70,13],[18,-10,26,10],[40,-6,9,6],[-20,3,24,4],[6,-2,28,6]]);
+ camo([30,6,14,8,-30,36,-42,35,-36,9],cream,grey,[[-30,8,34,7],[-34,15,26,6],[-37,21,16,5],[8,6,12,4]]);
+ poly([-34,9,-54,25,-64,23,-52,7],cream);
+ camo([-18,4,-36,-17,-47,-17,-42,5],grey,deep,[[-40,-14,9,6],[-33,-8,9,6],[-41,-1,8,5]]);
+ poly([24,-9,31,-15,41,-14,50,-6],'#8fd4e6');poly([39,-14,41,-6],'#35464c');
+ star(-36,-6,4);star(-30,28,4);star(-12,-19,3);
+ ctx.fillStyle='#fff';ctx.font='bold 6px Arial';ctx.fillText('051',18,3);
 }
+function drawF16(){
+ const lg='#b8c0c6',mg='#8c969e',dg='#68737d';
+ flame(-62,0);
+ poly([-62,-6,-52,-7,-52,7,-62,6],'#4d565e');
+ poly([-30,9,-46,21,-55,20,-52,9],dg);
+ poly([68,0,52,-5,36,-8,4,-10,-52,-9,-52,8,-18,10,-6,15,26,15,23,8,50,4],mg);
+ poly([68,0,52,-5,52,4],dg);poly([68,0,77,0],mg);
+ poly([36,-8,-24,-9,-44,-4,24,-2],dg,null);
+ poly([-18,-9,-48,-39,-65,-39,-52,-15,-56,-9],lg);
+ poly([-50,-37,-64,-37,-63,-34,-47,-34],'#f2c21d',null);
+ poly([15,-8,22,-15,31,-17,40,-13,45,-7],'#9bd9ea');poly([23,-15,23,-8],'#35464c');
+ poly([14,3,-30,2,-42,6,4,7],lg);
+ ctx.fillStyle=lg;ctx.strokeStyle='#4d565e';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(0,19,30,4.5,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+ poly([-16,11,18,11,25,12.5,18,14,-16,14],'#e6e9ea');poly([-16,11,-20,8,-10,11],dg);
+ poly([-36,3,-60,9,-72,9,-58,2],lg);
+ ctx.fillStyle='#34414c';ctx.font='bold 10px Arial';ctx.fillText('SW',-55,-22);ctx.font='bold 5px Arial';ctx.fillText('00 218',-55,-16);
+ star(-30,0,3);
+}
+function drawJet(x,y,scale,type,tilt=0){ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.scale(scale,scale);ctx.lineJoin='round';type==='su57'?drawSu57():drawF16();ctx.restore()}
 function addParticle(x,y,color,n=8){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170,life:.35+Math.random()*.35,color,r:2+Math.random()*3})}
 function drawParticles(dt){particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;particles=particles.filter(p=>p.life>0)}
 function drawCoin(c){ctx.save();ctx.translate(c.x,c.y);let w=5+Math.abs(Math.cos(c.spin))*9;ctx.scale(w/14,1);ctx.fillStyle='#ffcf25';ctx.strokeStyle='#d68a0b';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff18a';ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.fillText('$',0,5);ctx.restore()}
 function drawHazard(h){ctx.save();ctx.translate(h.x,h.y);ctx.fillStyle='#31495a';ctx.strokeStyle='#172e3a';ctx.lineWidth=3;roundRect(ctx,-22,-12,44,24,11);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-9,-1,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#172e3a';ctx.beginPath();ctx.arc(-8,-1,2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f7a52c';ctx.fillRect(12,-3,8,6);ctx.restore()}
 function drawTarget(t){ctx.save();ctx.translate(t.x,t.y);ctx.strokeStyle='#ffdc45';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,15+Math.sin(t.pulse)*3,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff4a0';ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();ctx.restore()}
 function update(dt){
- elapsed+=dt;world+=dt*(45+player.speed*26);player.invuln=Math.max(0,player.invuln-dt);fireCooldown-=dt;tagCooldown-=dt;spawnClock-=dt;
+ elapsed+=dt;world+=dt*(45+player.speed*26)*pace();player.invuln=Math.max(0,player.invuln-dt);fireCooldown-=dt;tagCooldown-=dt;spawnClock-=dt;
  const accel=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);player.speed=Math.max(.7,Math.min(3.8,player.speed+accel*dt*1.8));
- player.vy=((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*260;player.y+=player.vy*dt;player.y=Math.max(110,Math.min(H-115,player.y));player.tilt=player.vy/260*.22;
+ player.vy=((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*260*(1+(level-1)*.03);player.y+=player.vy*dt;player.y=Math.max(110,Math.min(H-115,player.y));player.tilt=player.vy/(260*(1+(level-1)*.03))*.22;
  if(keys.Space&&fireCooldown<=0){shots.push({x:player.x+54,y:player.y-2,vx:520,life:1.3});fireCooldown=.22;beep(540,.045,'square')}
  if(keys.KeyX&&tagCooldown<=0){tagBursts.push({x:player.x+42,y:player.y,r:7,life:.7});tagCooldown=1.1;beep(310,.12,'sine')}
  spawnClock-=dt;
- if(spawnClock<=0){if(level===1||level===2||Math.random()<.75)coinItems.push({x:W+35,y:110+Math.random()*(H-250),spin:0});if(level>=2&&Math.random()<.8)hazards.push({x:W+40,y:120+Math.random()*(H-250),v:105+level*9});if(level>=3&&Math.random()<.8)targets.push({x:W+40,y:110+Math.random()*(H-230),pulse:0});spawnClock=Math.max(.48,1.15-level*.07)}
+ if(spawnClock<=0){if(level===1||level===2||Math.random()<.75)coinItems.push({x:W+35,y:110+Math.random()*(H-250),spin:0});if(level>=2&&Math.random()<.8)hazards.push({x:W+40,y:120+Math.random()*(H-250),v:114*pace()});if(level>=3&&Math.random()<.8)targets.push({x:W+40,y:110+Math.random()*(H-230),pulse:0});spawnClock=Math.max(.45,1.1-level*.05)}
  shots.forEach(s=>{s.x+=s.vx*dt;s.life-=dt});
  tagBursts.forEach(b=>{b.x+=dt*240;b.r+=dt*50;b.life-=dt});
- coinItems.forEach(c=>{c.x-=dt*(150+level*8);c.spin+=dt*7;if(Math.hypot(c.x-player.x,c.y-player.y)<30){coins++;score+=25;addParticle(c.x,c.y,'#ffdb38',10);beep(880,.07,'sine');c.dead=true}});
+ coinItems.forEach(c=>{c.x-=dt*158*pace();c.spin+=dt*7;if(Math.hypot(c.x-player.x,c.y-player.y)<30){coins++;score+=25;addParticle(c.x,c.y,'#ffdb38',10);beep(880,.07,'sine');c.dead=true}});
  hazards.forEach(h=>{h.x-=h.v*dt;if(Math.hypot(h.x-player.x,h.y-player.y)<34&&player.invuln<=0){health=Math.max(0,health-15);player.invuln=.9;shake=8;addParticle(player.x,player.y,'#ff9850',14);beep(110,.16,'sawtooth');h.dead=true}});
- targets.forEach(t=>{t.x-=dt*(115+level*9);t.pulse+=dt*5;if(Math.hypot(t.x-player.x,t.y-player.y)<34){score+=100;addParticle(t.x,t.y,'#fff06a',14);beep(720,.1,'triangle');t.dead=true}});
+ targets.forEach(t=>{t.x-=dt*124*pace();t.pulse+=dt*5;if(Math.hypot(t.x-player.x,t.y-player.y)<34){score+=100;addParticle(t.x,t.y,'#fff06a',14);beep(720,.1,'triangle');t.dead=true}});
  shots.forEach(s=>{hazards.forEach(h=>{if(Math.hypot(s.x-h.x,s.y-h.y)<28){h.dead=true;s.dead=true;score+=50;addParticle(h.x,h.y,'#ffa84d',12)}});targets.forEach(t=>{if(Math.hypot(s.x-t.x,s.y-t.y)<24){t.dead=true;s.dead=true;score+=100;addParticle(t.x,t.y,'#ffed67',15);beep(760,.1,'triangle')}})});
  tagBursts.forEach(b=>{targets.forEach(t=>{if(Math.hypot(b.x-t.x,b.y-t.y)<b.r+14){t.dead=true;score+=120;addParticle(t.x,t.y,'#ffe36a',14);beep(800,.12,'sine')}})});
  shots=shots.filter(s=>s.life>0&&s.x<W+40&&!s.dead);tagBursts=tagBursts.filter(b=>b.life>0);coinItems=coinItems.filter(c=>c.x>-40&&!c.dead);hazards=hazards.filter(h=>h.x>-50&&!h.dead);targets=targets.filter(t=>t.x>-50&&!t.dead);
@@ -197,19 +228,19 @@ function draw(dt){
  tagBursts.forEach(b=>{ctx.strokeStyle='#ffb82c';ctx.lineWidth=4;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.stroke()});
  // rival aircraft and player
  const rivalX=W*.77+Math.sin(elapsed*1.3)*28,rivalY=H*.29+Math.sin(elapsed*2)*22;
- drawJet(rivalX,rivalY,.88,'#d7b52b','#ed5634',true,.04,false);
- ctx.fillStyle='#d92d2d';roundRect(ctx,rivalX-18,rivalY-61,82,7,4);
- if(player.invuln<=0||Math.floor(elapsed*15)%2===0)drawJet(player.x,player.y,1.05,'#397b2d','#a9e3f0',false,player.tilt,true);
+ drawJet(rivalX,rivalY,.95,'f16',.02);
+ ctx.fillStyle='#d92d2d';roundRect(ctx,rivalX-18,rivalY-57,82,7,4);
+ if(player.invuln<=0||Math.floor(elapsed*15)%2===0)drawJet(player.x,player.y,1.1,'su57',player.tilt);
  drawParticles(dt);
  // subtle HUD aircraft labels
  ctx.font='bold 11px system-ui';ctx.fillStyle='#17445a';ctx.fillText('SU-57 · PLAYER',player.x-36,player.y+42);ctx.fillText('F-16 · RIVAL',rivalX-35,rivalY-39);
  ctx.restore();
 }
 function loop(ts){if(mode!=='playing')return;let dt=Math.min(.035,(ts-last)/1000||0);last=ts;update(dt);draw(dt);raf=requestAnimationFrame(loop)}
-function startGame(reset=true){if(reset){level=1;score=0;coins=0;health=100;progress=0;elapsed=0;world=0}player={x:Math.max(90,W*.2),y:H*.48,vy:0,speed:1.8,tilt:0,invuln:0};shots=[];tagBursts=[];coinItems=[];hazards=[];targets=[];particles=[];spawnClock=.2;mode='playing';hideAll();$('hud').style.display='block';$('touchControls').style.display='flex';$('missionLine').textContent='LEVEL '+level+' · '+levels[level-1][0];ensureAudio();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
-function finishLevel(){mode='result';cancelAnimationFrame(raf);$('hud').style.display='none';$('touchControls').style.display='none';$('resultTitle').textContent=level>=6?'SKY ACE — VICTORY!':'MISSION COMPLETE!';$('resultText').textContent=levels[level-1][1];$('resultStats').innerHTML='Score: <b>'+score+'</b> &nbsp; Coins: <b>'+coins+'</b><br>Level completed: <b>'+level+'/6</b>'; $('nextBtn').style.display=level>=6?'none':'inline-block';$('result').classList.remove('hidden');}
-function endGame(won){mode='result';cancelAnimationFrame(raf);$('hud').style.display='none';$('touchControls').style.display='none';$('resultTitle').textContent=won?'SKY ACE — VICTORY!':'FLIGHT OVER';$('resultText').textContent=won?'All six flight challenges completed!':'Your energy meter ran out. Try the flight again.';$('resultStats').innerHTML='Final score: <b>'+score+'</b> &nbsp; Coins: <b>'+coins+'</b><br>Highest level: <b>'+level+'</b>';$('nextBtn').style.display='none';$('result').classList.remove('hidden')}
-function nextLevel(){if(level>=6){endGame(true);return}level++;health=Math.min(100,health+18);progress=0;startGame(false)}
+function startGame(reset=true){if(reset){level=1;score=0;coins=0;health=100;progress=0;elapsed=0;world=0}player={x:Math.max(90,W*.2),y:H*.48,vy:0,speed:1.8,tilt:0,invuln:0};shots=[];tagBursts=[];coinItems=[];hazards=[];targets=[];particles=[];spawnClock=.2;mode='playing';hideAll();$('hud').style.display='block';$('touchControls').style.display='flex';$('missionLine').textContent='LEVEL '+level+' · '+levels[level-1][0]+' · '+pace().toFixed(2)+'× SPEED';ensureAudio();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function finishLevel(){mode='result';cancelAnimationFrame(raf);$('hud').style.display='none';$('touchControls').style.display='none';$('resultTitle').textContent=level>=levels.length?'SKY ACE — VICTORY!':'MISSION COMPLETE!';$('resultText').textContent=levels[level-1][1];$('resultStats').innerHTML='Score: <b>'+score+'</b> &nbsp; Coins: <b>'+coins+'</b><br>Level completed: <b>'+level+'/'+levels.length+'</b>'; $('nextBtn').style.display=level>=levels.length?'none':'inline-block';$('result').classList.remove('hidden');}
+function endGame(won){mode='result';cancelAnimationFrame(raf);$('hud').style.display='none';$('touchControls').style.display='none';$('resultTitle').textContent=won?'SKY ACE — VICTORY!':'FLIGHT OVER';$('resultText').textContent=won?'All 15 flight challenges completed!':'Your energy meter ran out. Try the flight again.';$('resultStats').innerHTML='Final score: <b>'+score+'</b> &nbsp; Coins: <b>'+coins+'</b><br>Highest level: <b>'+level+'</b>';$('nextBtn').style.display='none';$('result').classList.remove('hidden')}
+function nextLevel(){if(level>=levels.length){endGame(true);return}level++;health=Math.min(100,health+25);progress=0;startGame(false)}
 function hideAll(){['menu','how','settings','pause','result'].forEach(id=>$(id).classList.add('hidden'))}
 function showMenu(){mode='menu';cancelAnimationFrame(raf);hideAll();$('menu').classList.remove('hidden');$('hud').style.display='none';$('touchControls').style.display='none';draw(0)}
 function pauseGame(){if(mode==='playing'){mode='paused';cancelAnimationFrame(raf);$('pause').classList.remove('hidden')}else if(mode==='paused'){mode='playing';$('pause').classList.add('hidden');last=performance.now();raf=requestAnimationFrame(loop)}}
