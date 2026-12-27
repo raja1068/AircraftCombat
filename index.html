@@ -1,0 +1,1313 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+        <meta name="theme-color" content="#17b9df">
+        <title>Sukhoi Su-57 – Air Combat Adventure</title>
+        <style>
+            :root {
+                --sky: #21c7eb;
+                --lime: #8bd52b;
+                --gold: #ffca28;
+                --ink: #183044;
+                --panel: #153b4ee8
+            }
+
+            * {
+                box-sizing: border-box
+            }
+
+            html,body {
+                margin: 0;
+                width: 100%;
+                height: 100%;
+                overflow: hidden;
+                background: #7fe5f4;
+                font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+                color: #fff;
+                touch-action: none
+            }
+
+            button {
+                font: 700 14px system-ui;
+                cursor: pointer;
+                border: 2px solid #d8f78c;
+                border-radius: 14px;
+                color: #fff;
+                background: linear-gradient(#9bdb27,#4b9415);
+                box-shadow: 0 3px 0 #346b13,0 5px 12px #143b4b66;
+                text-shadow: 0 1px 2px #26440c;
+                padding: 11px 16px
+            }
+
+            button:active {
+                transform: translateY(2px);
+                box-shadow: 0 1px 0 #346b13
+            }
+
+            #game {
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                display: block;
+                background: #4bd5ed
+            }
+
+            #hud {
+                position: fixed;
+                inset: 0;
+                pointer-events: none;
+                display: none
+            }
+
+            .hudTop {
+                position: absolute;
+                left: 12px;
+                right: 12px;
+                top: 10px;
+                display: flex;
+                justify-content: space-between;
+                gap: 8px;
+                align-items: flex-start
+            }
+
+            .hudGroup {
+                display: flex;
+                gap: 7px;
+                align-items: center;
+                flex-wrap: wrap
+            }
+
+            .pill {
+                background: #693b18e8;
+                border: 3px solid #e6a02a;
+                border-radius: 10px;
+                padding: 6px 10px;
+                min-width: 74px;
+                font-size: 12px;
+                font-weight: 800;
+                box-shadow: 0 2px 5px #244b5c66
+            }
+
+            .pill b {
+                color: #ffe65c;
+                font-size: 15px;
+                margin-left: 4px
+            }
+
+            #healthWrap {
+                width: 116px;
+                height: 14px;
+                background: #5b2b19;
+                border: 2px solid #f5b13a;
+                border-radius: 9px;
+                overflow: hidden;
+                display: inline-block;
+                vertical-align: middle;
+                margin-left: 5px
+            }
+
+            #healthBar {
+                height: 100%;
+                width: 100%;
+                background: linear-gradient(90deg,#83d82c,#d5e83a)
+            }
+
+            #hudButtons {
+                pointer-events: auto;
+                display: flex;
+                gap: 6px
+            }
+
+            .round {
+                width: 44px;
+                height: 44px;
+                border-radius: 50%;
+                padding: 0;
+                font-size: 20px
+            }
+
+            #missionLine {
+                position: absolute;
+                top: 67px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: #153b4ec9;
+                padding: 6px 13px;
+                border-radius: 20px;
+                font-size: 12px;
+                font-weight: 800;
+                white-space: nowrap
+            }
+
+            #progress {
+                position: absolute;
+                top: 96px;
+                left: 50%;
+                transform: translateX(-50%);
+                height: 7px;
+                width: min(240px,45vw);
+                background: #fff9;
+                border-radius: 9px;
+                overflow: hidden
+            }
+
+            #progress>i {
+                display: block;
+                height: 100%;
+                width: 0;
+                background: #ffca28
+            }
+
+            #touchControls {
+                position: fixed;
+                inset: auto 0 max(12px,env(safe-area-inset-bottom)) 0;
+                display: none;
+                justify-content: space-between;
+                align-items: end;
+                padding: 0 16px;
+                pointer-events: none
+            }
+
+            .pad {
+                display: grid;
+                grid-template-columns: 48px 48px 48px;
+                grid-template-rows: 42px 42px 42px;
+                gap: 4px;
+                pointer-events: auto
+            }
+
+            .pad button,.actions button {
+                padding: 0;
+                background: #163f51bb;
+                border: 2px solid #d9f78c;
+                box-shadow: 0 2px 5px #1235;
+                border-radius: 12px;
+                text-shadow: none;
+                font-size: 18px;
+                touch-action: none
+            }
+
+            .pad .up {
+                grid-column: 2
+            }
+
+            .pad .left {
+                grid-column: 1;
+                grid-row: 2
+            }
+
+            .pad .down {
+                grid-column: 2;
+                grid-row: 2
+            }
+
+            .pad .right {
+                grid-column: 3;
+                grid-row: 2
+            }
+
+            .actions {
+                display: flex;
+                gap: 8px;
+                pointer-events: auto;
+                align-items: end
+            }
+
+            .actions button {
+                width: 62px;
+                height: 62px;
+                font-size: 12px;
+                font-weight: 900
+            }
+
+            .actions .fire {
+                background: #b44a22dd
+            }
+
+            .actions .tag {
+                background: #996b16dd
+            }
+
+            .overlay {
+                position: fixed;
+                inset: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 18px;
+                background: linear-gradient(180deg,#16b9d9a8,#14556b77)
+            }
+
+            .panel {
+                width: min(560px,96vw);
+                max-height: 92vh;
+                overflow: auto;
+                text-align: center;
+                padding: 25px 22px 22px;
+                border: 3px solid #d9f78c;
+                border-radius: 24px;
+                background: linear-gradient(160deg,#1b6077f2,#163c54f2);
+                box-shadow: 0 14px 45px #123a5577
+            }
+
+            .logo {
+                font-size: clamp(25px,5vw,43px);
+                line-height: 1.05;
+                font-weight: 1000;
+                letter-spacing: .02em;
+                text-shadow: 0 3px 0 #25465b;
+                margin: 4px 0 9px
+            }
+
+            .sub {
+                color: #d9f7ff;
+                font-size: 14px;
+                margin: 0 0 16px
+            }
+
+            .menuButtons {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 11px;
+                margin: 17px 0
+            }
+
+            .menuButtons button {
+                min-width: 140px
+            }
+
+            .small {
+                font-size: 12px;
+                color: #d6eef2;
+                line-height: 1.55
+            }
+
+            .keygrid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 7px;
+                text-align: left;
+                margin: 12px auto;
+                max-width: 390px
+            }
+
+            .keygrid span {
+                background: #ffffff16;
+                border-radius: 9px;
+                padding: 7px 9px;
+                font-size: 12px
+            }
+
+            .hidden {
+                display: none!important
+            }
+
+            #settingsRows {
+                display: grid;
+                gap: 12px;
+                text-align: left;
+                margin: 18px auto;
+                max-width: 360px
+            }
+
+            #settingsRows label {
+                display: flex;
+                justify-content: space-between;
+                gap: 12px;
+                align-items: center;
+                font-size: 13px
+            }
+
+            input[type=range] {
+                width: 140px
+            }
+
+            #toast {
+                position: fixed;
+                left: 50%;
+                top: 43%;
+                transform: translate(-50%,-50%);
+                padding: 12px 18px;
+                border-radius: 18px;
+                background: #123d53e8;
+                border: 2px solid #ffe27a;
+                font-weight: 900;
+                pointer-events: none;
+                opacity: 0;
+                transition: opacity .2s
+            }
+
+            @media (pointer: coarse),(max-width:800px) {
+                #touchControls {
+                    display:flex
+                }
+
+                #missionLine {
+                    top: 63px
+                }
+
+                .panel {
+                    padding: 21px 15px
+                }
+
+                .hudTop {
+                    top: max(8px,env(safe-area-inset-top))
+                }
+            }
+
+            @media (orientation: portrait) and (max-width:700px) {
+                .pill {
+                    padding:5px 7px;
+                    font-size: 10px;
+                    min-width: auto
+                }
+
+                .pill b {
+                    font-size: 12px
+                }
+
+                #missionLine {
+                    top: 78px
+                }
+
+                .hudTop {
+                    align-items: flex-start
+                }
+
+                .pad {
+                    grid-template-columns: 43px 43px 43px;
+                    grid-template-rows: 39px 39px 39px
+                }
+
+                .actions button {
+                    width: 54px;
+                    height: 54px
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <canvas id="game" aria-label="Sukhoi Su-57 arcade flight game"></canvas>
+        <div id="hud">
+            <div class="hudTop">
+                <div class="hudGroup">
+                    <div class="pill">
+                        ❤️ 
+                        <span id="healthWrap">
+                            <i id="healthBar"></i>
+                        </span>
+                    </div>
+                    <div class="pill">
+                        🪙 <b id="coins">0</b>
+                    </div>
+                    <div class="pill">
+                        SCORE <b id="score">0</b>
+                    </div>
+                </div>
+                <div class="hudButtons" id="hudButtons">
+                    <button class="round" id="pauseBtn" aria-label="Pause">Ⅱ</button>
+                    <button class="round" id="soundBtn" aria-label="Toggle sound">♫</button>
+                    <button class="round" id="fullBtn" aria-label="Fullscreen">⛶</button>
+                </div>
+            </div>
+            <div id="missionLine">LEVEL 1 · FLIGHT SCHOOL</div>
+            <div id="progress">
+                <i id="progressBar"></i>
+            </div>
+        </div>
+        <div id="touchControls">
+            <div class="pad">
+                <button class="up" data-key="ArrowUp">▲</button>
+                <button class="left" data-key="ArrowLeft">◀</button>
+                <button class="down" data-key="ArrowDown">▼</button>
+                <button class="right" data-key="ArrowRight">▶</button>
+            </div>
+            <div class="actions">
+                <button class="fire" data-key="Space">
+                    PULSE<br>FIRE
+                </button>
+                <button class="tag" data-key="KeyX">
+                    TAG<br>BURST
+                </button>
+            </div>
+        </div>
+        <div id="toast"></div>
+        <div class="overlay" id="menu">
+            <div class="panel">
+                <div class="logo">
+                    SU-57<br>AIR COMBAT ADVENTURE
+                </div>
+                <p class="sub">A bright, fast-paced sky arcade challenge</p>
+                <div style="font-size:64px;filter:drop-shadow(0 8px 5px #092f4b66)">🛩️</div>
+                <div class="menuButtons">
+                    <button id="startBtn">▶ START GAME</button>
+                    <button id="howBtn">HOW TO PLAY</button>
+                    <button id="settingsBtn">SETTINGS</button>
+                    <button id="policyBtn">PRIVACY POLICY</button>
+                </div>
+                <p class="small">Fly the Su-57, collect golden coins and complete virtual flight challenges. All action effects are fictional arcade visuals.</p>
+            </div>
+        </div>
+        <div class="overlay hidden" id="how">
+            <div class="panel">
+                <h2>HOW TO PLAY</h2>
+                <p class="small">Guide your aircraft through the sky, collect coins, avoid floating hazards and tag glowing virtual targets to earn points.</p>
+                <div class="keygrid">
+                    <span>↑ / ↓ — Climb / descend</span>
+                    <span>← / → — Slow / accelerate</span>
+                    <span>SPACE — Energy pulse</span>
+                    <span>X — Tag burst</span>
+                    <span>P — Pause / resume</span>
+                    <span>Touch — On-screen controls</span>
+                </div>
+                <p class="small">Each level adds a new flight challenge. Keep your energy bar healthy and watch the progress meter.</p>
+                <button id="howBack">BACK</button>
+            </div>
+        </div>
+        <div class="overlay hidden" id="settings">
+            <div class="panel">
+                <h2>SETTINGS</h2>
+                <div id="settingsRows">
+                    <label>
+                        Music volume <input id="musicVol" type="range" min="0" max="1" step=".05" value=".25">
+                    </label>
+                    <label>
+                        Effects volume <input id="fxVol" type="range" min="0" max="1" step=".05" value=".55">
+                    </label>
+                    <label>
+                        Sound <button id="settingsMute">ON</button>
+                    </label>
+                </div>
+                <button id="settingsBack">SAVE & BACK</button>
+            </div>
+        </div>
+        <div class="overlay hidden" id="pause">
+            <div class="panel">
+                <h2>FLIGHT PAUSED</h2>
+                <p class="small">Take a moment, pilot.</p>
+                <div class="menuButtons">
+                    <button id="resumeBtn">RESUME</button>
+                    <button id="pauseMenuBtn">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
+        <div class="overlay hidden" id="result">
+            <div class="panel">
+                <div class="logo" id="resultTitle">MISSION COMPLETE!</div>
+                <p class="sub" id="resultText"></p>
+                <p id="resultStats"></p>
+                <div class="menuButtons">
+                    <button id="nextBtn">NEXT LEVEL</button>
+                    <button id="restartBtn">RESTART</button>
+                    <button id="resultMenuBtn">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
+        <script>
+            ( () => {
+                "use strict";
+                const canvas = document.getElementById('game')
+                  , ctx = canvas.getContext('2d');
+                const $ = id => document.getElementById(id);
+                let W = innerWidth
+                  , H = innerHeight
+                  , dpr = 1
+                  , last = 0
+                  , raf = 0
+                  , mode = 'menu'
+                  , level = 1
+                  , score = 0
+                  , coins = 0
+                  , health = 100
+                  , progress = 0
+                  , elapsed = 0
+                  , world = 0
+                  , shake = 0;
+                let player = {
+                    x: 0,
+                    y: 0,
+                    vx: 0,
+                    vy: 0,
+                    speed: 1.8,
+                    tilt: 0,
+                    invuln: 0
+                };
+                let keys = {}
+                  , shots = []
+                  , tagBursts = []
+                  , coinItems = []
+                  , hazards = []
+                  , targets = []
+                  , particles = []
+                  , clouds = []
+                  , landmarks = [];
+                let fireCooldown = 0
+                  , tagCooldown = 0
+                  , spawnClock = 0
+                  , toastTimer = 0;
+                let audioCtx = null
+                  , musicGain = null
+                  , fxGain = null
+                  , musicOsc = []
+                  , muted = false
+                  , musicVol = .25
+                  , fxVol = .55;
+                const levels = [['FLIGHT SCHOOL', 'Learn the controls and collect coins', 24], ['GOLDEN SKYWAY', 'Collect coins along the sky route', 30], ['WINDING CLOUD PASS', 'Navigate the moving cloud corridor', 34], ['RIVAL SKY CHASE', 'Keep pace with the rival aircraft', 38], ['VIRTUAL TARGET RUN', 'Tag glowing training targets', 42], ['ACE OF THE CLOUDS', 'Complete the advanced sky challenge', 48]];
+                function resize() {
+                    W = innerWidth;
+                    H = innerHeight;
+                    dpr = Math.min(devicePixelRatio || 1, 2);
+                    canvas.width = Math.round(W * dpr);
+                    canvas.height = Math.round(H * dpr);
+                    canvas.style.width = W + 'px';
+                    canvas.style.height = H + 'px';
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    player.x = Math.max(90, Math.min(player.x || W * .22, W * .45));
+                    player.y = player.y || H * .48;
+                    makeScenery()
+                }
+                addEventListener('resize', resize);
+                function makeScenery() {
+                    clouds = [];
+                    landmarks = [];
+                    for (let i = 0; i < 16; i++)
+                        clouds.push({
+                            x: Math.random() * W,
+                            y: Math.random() * H * .85,
+                            s: .5 + Math.random() * 1.4
+                        });
+                    for (let i = 0; i < 10; i++)
+                        landmarks.push({
+                            x: i * W / 4 + Math.random() * W,
+                            y: H * .78 + Math.random() * H * .17,
+                            type: i % 4
+                        })
+                }
+                function roundRect(c, x, y, w, h, r) {
+                    c.beginPath();
+                    c.roundRect(x, y, w, h, r);
+                    c.fill()
+                }
+                function drawCloud(x, y, s) {
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.scale(s, s);
+                    ctx.fillStyle = '#e9fcff';
+                    ctx.strokeStyle = '#c8f5fc';
+                    ctx.lineWidth = 5;
+                    ctx.beginPath();
+                    ctx.arc(-24, 8, 25, 0, Math.PI * 2);
+                    ctx.arc(0, -8, 36, 0, Math.PI * 2);
+                    ctx.arc(34, 8, 27, 0, Math.PI * 2);
+                    ctx.arc(8, 17, 39, 0, Math.PI * 2);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore()
+                }
+                function drawBackground(dt) {
+                    const sky = ctx.createLinearGradient(0, 0, 0, H);
+                    sky.addColorStop(0, '#18c4e9');
+                    sky.addColorStop(.58, '#9beefa');
+                    sky.addColorStop(1, '#e1fbff');
+                    ctx.fillStyle = sky;
+                    ctx.fillRect(0, 0, W, H);
+                    // distant cloud banks
+                    clouds.forEach(c => {
+                        c.x -= dt * (12 + c.s * 8);
+                        if (c.x < -110)
+                            c.x = W + 100;
+                        drawCloud(c.x, c.y, c.s)
+                    }
+                    );
+                    const horizon = H * .73;
+                    ctx.fillStyle = '#83d66d';
+                    ctx.beginPath();
+                    ctx.moveTo(0, horizon + 35);
+                    for (let x = 0; x <= W + 30; x += 30)
+                        ctx.lineTo(x, horizon + Math.sin((x + world * .18) / 95) * 18 + Math.cos(x / 170) * 14);
+                    ctx.lineTo(W, H);
+                    ctx.lineTo(0, H);
+                    ctx.fill();
+                    ctx.fillStyle = '#55b85e';
+                    ctx.beginPath();
+                    ctx.moveTo(0, H * .88);
+                    for (let x = 0; x <= W + 20; x += 20)
+                        ctx.lineTo(x, H * .85 + Math.sin((x + world * .4) / 130) * 17);
+                    ctx.lineTo(W, H);
+                    ctx.lineTo(0, H);
+                    ctx.fill();
+                    // winding river
+                    ctx.strokeStyle = '#48c9e8';
+                    ctx.lineWidth = 17;
+                    ctx.beginPath();
+                    for (let x = 0; x <= W + 10; x += 12) {
+                        let y = H * .91 + Math.sin((x + world * .55) / 100) * 18 + Math.sin(x / 47) * 5;
+                        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
+                    }
+                    ctx.stroke();
+                    landmarks.forEach(l => {
+                        l.x -= dt * (16 + level * 2);
+                        if (l.x < -90)
+                            l.x = W + Math.random() * W;
+                        ctx.save();
+                        ctx.translate(l.x, l.y);
+                        if (l.type === 0) {
+                            ctx.fillStyle = '#d7e6e2';
+                            roundRect(ctx, -24, -25, 48, 27, 4);
+                            ctx.fillStyle = '#e9f5f2';
+                            ctx.fillRect(-18, -33, 36, 8);
+                            ctx.fillStyle = '#769e9d';
+                            ctx.fillRect(-14, -18, 10, 9);
+                            ctx.fillRect(5, -18, 10, 9)
+                        } else if (l.type === 1) {
+                            ctx.fillStyle = '#6d8c40';
+                            for (let j = 0; j < 4; j++) {
+                                ctx.beginPath();
+                                ctx.moveTo(j * 15 - 25, -5);
+                                ctx.lineTo(j * 15 - 17, -37);
+                                ctx.lineTo(j * 15 - 8, -5);
+                                ctx.fill()
+                            }
+                        } else if (l.type === 2) {
+                            ctx.fillStyle = '#e8e6d3';
+                            ctx.fillRect(-29, -10, 58, 12);
+                            ctx.fillStyle = '#6d9aab';
+                            ctx.fillRect(-21, -23, 42, 13)
+                        } else {
+                            ctx.fillStyle = '#a8b5a7';
+                            ctx.fillRect(-32, -7, 64, 10);
+                            ctx.fillStyle = '#697e7d';
+                            ctx.fillRect(-22, -20, 44, 13)
+                        }
+                        ctx.restore()
+                    }
+                    );
+                }
+                function drawJet(x, y, scale, color, accent, flip=false, tilt=0, playerJet=false) {
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(tilt);
+                    ctx.scale(scale * (flip ? -1 : 1), scale);
+                    // engine glow
+                    const glow = ctx.createRadialGradient(-40, 0, 2, -40, 0, 28);
+                    glow.addColorStop(0, '#fff8a6');
+                    glow.addColorStop(.35, '#ff9a32aa');
+                    glow.addColorStop(1, '#ff7a2200');
+                    ctx.fillStyle = glow;
+                    ctx.beginPath();
+                    ctx.ellipse(-43, 0, 36, 13, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    // tail fins and wings
+                    ctx.fillStyle = color;
+                    ctx.strokeStyle = '#263d42';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-20, -4);
+                    ctx.lineTo(-37, -31);
+                    ctx.lineTo(-10, -20);
+                    ctx.lineTo(7, -7);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-20, 4);
+                    ctx.lineTo(-37, 31);
+                    ctx.lineTo(-10, 20);
+                    ctx.lineTo(7, 7);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-9, -3);
+                    ctx.lineTo(6, -22);
+                    ctx.lineTo(45, -10);
+                    ctx.lineTo(27, 0);
+                    ctx.lineTo(45, 10);
+                    ctx.lineTo(6, 22);
+                    ctx.lineTo(-9, 3);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-38, -4);
+                    ctx.lineTo(-49, -13);
+                    ctx.lineTo(-24, -10);
+                    ctx.lineTo(-10, -3);
+                    ctx.lineTo(-24, 10);
+                    ctx.lineTo(-49, 13);
+                    ctx.lineTo(-38, 4);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    // fuselage
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.moveTo(-43, 0);
+                    ctx.lineTo(-24, -7);
+                    ctx.lineTo(22, -7);
+                    ctx.quadraticCurveTo(42, -6, 58, 0);
+                    ctx.quadraticCurveTo(39, 7, 22, 7);
+                    ctx.lineTo(-24, 7);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    // cockpit
+                    ctx.fillStyle = '#7ce8f4';
+                    ctx.strokeStyle = '#234955';
+                    ctx.beginPath();
+                    ctx.moveTo(0, -6);
+                    ctx.quadraticCurveTo(12, -20, 28, -8);
+                    ctx.lineTo(20, -5);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = accent;
+                    ctx.fillRect(-22, -2, 8, 4);
+                    if (playerJet) {
+                        ctx.fillStyle = '#d4e85b';
+                        ctx.fillRect(-8, 12, 12, 2)
+                    }
+                    ctx.restore();
+                }
+                function addParticle(x, y, color, n=8) {
+                    for (let i = 0; i < n; i++)
+                        particles.push({
+                            x,
+                            y,
+                            vx: (Math.random() - .5) * 170,
+                            vy: (Math.random() - .5) * 170,
+                            life: .35 + Math.random() * .35,
+                            color,
+                            r: 2 + Math.random() * 3
+                        })
+                }
+                function drawParticles(dt) {
+                    particles.forEach(p => {
+                        p.x += p.vx * dt;
+                        p.y += p.vy * dt;
+                        p.life -= dt;
+                        ctx.globalAlpha = Math.max(0, p.life);
+                        ctx.fillStyle = p.color;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        ctx.fill()
+                    }
+                    );
+                    ctx.globalAlpha = 1;
+                    particles = particles.filter(p => p.life > 0)
+                }
+                function drawCoin(c) {
+                    ctx.save();
+                    ctx.translate(c.x, c.y);
+                    let w = 5 + Math.abs(Math.cos(c.spin)) * 9;
+                    ctx.scale(w / 14, 1);
+                    ctx.fillStyle = '#ffcf25';
+                    ctx.strokeStyle = '#d68a0b';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 13, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = '#fff18a';
+                    ctx.font = 'bold 15px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('$', 0, 5);
+                    ctx.restore()
+                }
+                function drawHazard(h) {
+                    ctx.save();
+                    ctx.translate(h.x, h.y);
+                    ctx.fillStyle = '#31495a';
+                    ctx.strokeStyle = '#172e3a';
+                    ctx.lineWidth = 3;
+                    roundRect(ctx, -22, -12, 44, 24, 11);
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath();
+                    ctx.arc(-9, -1, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#172e3a';
+                    ctx.beginPath();
+                    ctx.arc(-8, -1, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#f7a52c';
+                    ctx.fillRect(12, -3, 8, 6);
+                    ctx.restore()
+                }
+                function drawTarget(t) {
+                    ctx.save();
+                    ctx.translate(t.x, t.y);
+                    ctx.strokeStyle = '#ffdc45';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 15 + Math.sin(t.pulse) * 3, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillStyle = '#fff4a0';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore()
+                }
+                function update(dt) {
+                    elapsed += dt;
+                    world += dt * (45 + player.speed * 26);
+                    player.invuln = Math.max(0, player.invuln - dt);
+                    fireCooldown -= dt;
+                    tagCooldown -= dt;
+                    spawnClock -= dt;
+                    const accel = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
+                    player.speed = Math.max(.7, Math.min(3.8, player.speed + accel * dt * 1.8));
+                    player.vy = ((keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0)) * 260;
+                    player.y += player.vy * dt;
+                    player.y = Math.max(110, Math.min(H - 115, player.y));
+                    player.tilt = player.vy / 260 * .22;
+                    if (keys.Space && fireCooldown <= 0) {
+                        shots.push({
+                            x: player.x + 54,
+                            y: player.y - 2,
+                            vx: 520,
+                            life: 1.3
+                        });
+                        fireCooldown = .22;
+                        beep(540, .045, 'square')
+                    }
+                    if (keys.KeyX && tagCooldown <= 0) {
+                        tagBursts.push({
+                            x: player.x + 42,
+                            y: player.y,
+                            r: 7,
+                            life: .7
+                        });
+                        tagCooldown = 1.1;
+                        beep(310, .12, 'sine')
+                    }
+                    spawnClock -= dt;
+                    if (spawnClock <= 0) {
+                        if (level === 1 || level === 2 || Math.random() < .75)
+                            coinItems.push({
+                                x: W + 35,
+                                y: 110 + Math.random() * (H - 250),
+                                spin: 0
+                            });
+                        if (level >= 2 && Math.random() < .8)
+                            hazards.push({
+                                x: W + 40,
+                                y: 120 + Math.random() * (H - 250),
+                                v: 105 + level * 9
+                            });
+                        if (level >= 3 && Math.random() < .8)
+                            targets.push({
+                                x: W + 40,
+                                y: 110 + Math.random() * (H - 230),
+                                pulse: 0
+                            });
+                        spawnClock = Math.max(.48, 1.15 - level * .07)
+                    }
+                    shots.forEach(s => {
+                        s.x += s.vx * dt;
+                        s.life -= dt
+                    }
+                    );
+                    tagBursts.forEach(b => {
+                        b.x += dt * 240;
+                        b.r += dt * 50;
+                        b.life -= dt
+                    }
+                    );
+                    coinItems.forEach(c => {
+                        c.x -= dt * (150 + level * 8);
+                        c.spin += dt * 7;
+                        if (Math.hypot(c.x - player.x, c.y - player.y) < 30) {
+                            coins++;
+                            score += 25;
+                            addParticle(c.x, c.y, '#ffdb38', 10);
+                            beep(880, .07, 'sine');
+                            c.dead = true
+                        }
+                    }
+                    );
+                    hazards.forEach(h => {
+                        h.x -= h.v * dt;
+                        if (Math.hypot(h.x - player.x, h.y - player.y) < 34 && player.invuln <= 0) {
+                            health = Math.max(0, health - 15);
+                            player.invuln = .9;
+                            shake = 8;
+                            addParticle(player.x, player.y, '#ff9850', 14);
+                            beep(110, .16, 'sawtooth');
+                            h.dead = true
+                        }
+                    }
+                    );
+                    targets.forEach(t => {
+                        t.x -= dt * (115 + level * 9);
+                        t.pulse += dt * 5;
+                        if (Math.hypot(t.x - player.x, t.y - player.y) < 34) {
+                            score += 100;
+                            addParticle(t.x, t.y, '#fff06a', 14);
+                            beep(720, .1, 'triangle');
+                            t.dead = true
+                        }
+                    }
+                    );
+                    shots.forEach(s => {
+                        hazards.forEach(h => {
+                            if (Math.hypot(s.x - h.x, s.y - h.y) < 28) {
+                                h.dead = true;
+                                s.dead = true;
+                                score += 50;
+                                addParticle(h.x, h.y, '#ffa84d', 12)
+                            }
+                        }
+                        );
+                        targets.forEach(t => {
+                            if (Math.hypot(s.x - t.x, s.y - t.y) < 24) {
+                                t.dead = true;
+                                s.dead = true;
+                                score += 100;
+                                addParticle(t.x, t.y, '#ffed67', 15);
+                                beep(760, .1, 'triangle')
+                            }
+                        }
+                        )
+                    }
+                    );
+                    tagBursts.forEach(b => {
+                        targets.forEach(t => {
+                            if (Math.hypot(b.x - t.x, b.y - t.y) < b.r + 14) {
+                                t.dead = true;
+                                score += 120;
+                                addParticle(t.x, t.y, '#ffe36a', 14);
+                                beep(800, .12, 'sine')
+                            }
+                        }
+                        )
+                    }
+                    );
+                    shots = shots.filter(s => s.life > 0 && s.x < W + 40 && !s.dead);
+                    tagBursts = tagBursts.filter(b => b.life > 0);
+                    coinItems = coinItems.filter(c => c.x > -40 && !c.dead);
+                    hazards = hazards.filter(h => h.x > -50 && !h.dead);
+                    targets = targets.filter(t => t.x > -50 && !t.dead);
+                    progress += dt / (levels[level - 1][2]);
+                    if (progress >= 1) {
+                        progress = 1;
+                        finishLevel()
+                    }
+                    if (health <= 0)
+                        endGame(false);
+                    $('coins').textContent = coins;
+                    $('score').textContent = score;
+                    $('healthBar').style.width = health + '%';
+                    $('progressBar').style.width = (progress * 100) + '%';
+                }
+                function draw(dt) {
+                    ctx.save();
+                    if (shake > 0) {
+                        ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+                        shake = Math.max(0, shake - dt * 24)
+                    }
+                    drawBackground(dt);
+                    // streaks
+                    for (let i = 0; i < 7; i++) {
+                        let x = (i * W / 6 - (world * 1.7) % (W / 6) + W / 6) % W;
+                        ctx.strokeStyle = '#ffffff55';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(x, H * .37 + i * 13);
+                        ctx.lineTo(x + 45, H * .37 + i * 13);
+                        ctx.stroke()
+                    }
+                    coinItems.forEach(drawCoin);
+                    hazards.forEach(drawHazard);
+                    targets.forEach(drawTarget);
+                    shots.forEach(s => {
+                        ctx.strokeStyle = '#ffed5b';
+                        ctx.lineWidth = 5;
+                        ctx.beginPath();
+                        ctx.moveTo(s.x - 18, s.y);
+                        ctx.lineTo(s.x + 6, s.y);
+                        ctx.stroke();
+                        ctx.fillStyle = '#fff';
+                        ctx.beginPath();
+                        ctx.arc(s.x + 6, s.y, 3, 0, Math.PI * 2);
+                        ctx.fill()
+                    }
+                    );
+                    tagBursts.forEach(b => {
+                        ctx.strokeStyle = '#ffb82c';
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                        ctx.stroke()
+                    }
+                    );
+                    // rival aircraft and player
+                    const rivalX = W * .77 + Math.sin(elapsed * 1.3) * 28
+                      , rivalY = H * .29 + Math.sin(elapsed * 2) * 22;
+                    drawJet(rivalX, rivalY, .88, '#d7b52b', '#ed5634', true, .04, false);
+                    ctx.fillStyle = '#d92d2d';
+                    roundRect(ctx, rivalX - 18, rivalY - 61, 82, 7, 4);
+                    if (player.invuln <= 0 || Math.floor(elapsed * 15) % 2 === 0)
+                        drawJet(player.x, player.y, 1.05, '#397b2d', '#a9e3f0', false, player.tilt, true);
+                    drawParticles(dt);
+                    // subtle HUD aircraft labels
+                    ctx.font = 'bold 11px system-ui';
+                    ctx.fillStyle = '#17445a';
+                    ctx.fillText('SU-57 · PLAYER', player.x - 36, player.y + 42);
+                    ctx.fillText('F-16 · RIVAL', rivalX - 35, rivalY - 39);
+                    ctx.restore();
+                }
+                function loop(ts) {
+                    if (mode !== 'playing')
+                        return;
+                    let dt = Math.min(.035, (ts - last) / 1000 || 0);
+                    last = ts;
+                    update(dt);
+                    draw(dt);
+                    raf = requestAnimationFrame(loop)
+                }
+                function startGame(reset=true) {
+                    if (reset) {
+                        level = 1;
+                        score = 0;
+                        coins = 0;
+                        health = 100;
+                        progress = 0;
+                        elapsed = 0;
+                        world = 0
+                    }
+                    player = {
+                        x: Math.max(90, W * .2),
+                        y: H * .48,
+                        vy: 0,
+                        speed: 1.8,
+                        tilt: 0,
+                        invuln: 0
+                    };
+                    shots = [];
+                    tagBursts = [];
+                    coinItems = [];
+                    hazards = [];
+                    targets = [];
+                    particles = [];
+                    spawnClock = .2;
+                    mode = 'playing';
+                    hideAll();
+                    $('hud').style.display = 'block';
+                    $('touchControls').style.display = 'flex';
+                    $('missionLine').textContent = 'LEVEL ' + level + ' · ' + levels[level - 1][0];
+                    ensureAudio();
+                    last = performance.now();
+                    cancelAnimationFrame(raf);
+                    raf = requestAnimationFrame(loop)
+                }
+                function finishLevel() {
+                    mode = 'result';
+                    cancelAnimationFrame(raf);
+                    $('hud').style.display = 'none';
+                    $('touchControls').style.display = 'none';
+                    $('resultTitle').textContent = level >= 6 ? 'SKY ACE — VICTORY!' : 'MISSION COMPLETE!';
+                    $('resultText').textContent = levels[level - 1][1];
+                    $('resultStats').innerHTML = 'Score: <b>' + score + '</b> &nbsp; Coins: <b>' + coins + '</b><br>Level completed: <b>' + level + '/6</b>';
+                    $('nextBtn').style.display = level >= 6 ? 'none' : 'inline-block';
+                    $('result').classList.remove('hidden');
+                }
+                function endGame(won) {
+                    mode = 'result';
+                    cancelAnimationFrame(raf);
+                    $('hud').style.display = 'none';
+                    $('touchControls').style.display = 'none';
+                    $('resultTitle').textContent = won ? 'SKY ACE — VICTORY!' : 'FLIGHT OVER';
+                    $('resultText').textContent = won ? 'All six flight challenges completed!' : 'Your energy meter ran out. Try the flight again.';
+                    $('resultStats').innerHTML = 'Final score: <b>' + score + '</b> &nbsp; Coins: <b>' + coins + '</b><br>Highest level: <b>' + level + '</b>';
+                    $('nextBtn').style.display = 'none';
+                    $('result').classList.remove('hidden')
+                }
+                function nextLevel() {
+                    if (level >= 6) {
+                        endGame(true);
+                        return
+                    }
+                    level++;
+                    health = Math.min(100, health + 18);
+                    progress = 0;
+                    startGame(false)
+                }
+                function hideAll() {
+                    ['menu', 'how', 'settings', 'pause', 'result'].forEach(id => $(id).classList.add('hidden'))
+                }
+                function showMenu() {
+                    mode = 'menu';
+                    cancelAnimationFrame(raf);
+                    hideAll();
+                    $('menu').classList.remove('hidden');
+                    $('hud').style.display = 'none';
+                    $('touchControls').style.display = 'none';
+                    draw(0)
+                }
+                function pauseGame() {
+                    if (mode === 'playing') {
+                        mode = 'paused';
+                        cancelAnimationFrame(raf);
+                        $('pause').classList.remove('hidden')
+                    } else if (mode === 'paused') {
+                        mode = 'playing';
+                        $('pause').classList.add('hidden');
+                        last = performance.now();
+                        raf = requestAnimationFrame(loop)
+                    }
+                }
+                function beep(freq, duration, type='sine') {
+                    if (!audioCtx || muted || fxVol <= 0)
+                        return;
+                    try {
+                        let o = audioCtx.createOscillator()
+                          , g = audioCtx.createGain();
+                        o.type = type;
+                        o.frequency.value = freq;
+                        g.gain.setValueAtTime(.0001, audioCtx.currentTime);
+                        g.gain.exponentialRampToValueAtTime(.12 * fxVol, audioCtx.currentTime + .012);
+                        g.gain.exponentialRampToValueAtTime(.0001, audioCtx.currentTime + duration);
+                        o.connect(g);
+                        g.connect(fxGain || audioCtx.destination);
+                        o.start();
+                        o.stop(audioCtx.currentTime + duration + .02)
+                    } catch (e) {}
+                }
+                function ensureAudio() {
+                    if (audioCtx) {
+                        if (audioCtx.state === 'suspended')
+                            audioCtx.resume();
+                        return
+                    }
+                    try {
+                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        fxGain = audioCtx.createGain();
+                        fxGain.gain.value = 1;
+                        fxGain.connect(audioCtx.destination);
+                        musicGain = audioCtx.createGain();
+                        musicGain.gain.value = musicVol;
+                        musicGain.connect(audioCtx.destination);
+                        [110, 164.8, 220].forEach( (f, i) => {
+                            let o = audioCtx.createOscillator()
+                              , g = audioCtx.createGain();
+                            o.type = 'sine';
+                            o.frequency.value = f;
+                            g.gain.value = .018 / (i + 1);
+                            o.connect(g);
+                            g.connect(musicGain);
+                            o.start();
+                            musicOsc.push(o)
+                        }
+                        );
+                    } catch (e) {
+                        audioCtx = null
+                    }
+                }
+                function applyAudio() {
+                    if (musicGain)
+                        musicGain.gain.value = muted ? 0 : musicVol;
+                    if (fxGain)
+                        fxGain.gain.value = muted ? 0 : 1;
+                    $('soundBtn').textContent = muted ? '♪̸' : '♫';
+                    $('settingsMute').textContent = muted ? 'OFF' : 'ON'
+                }
+                function toast(msg) {
+                    $('toast').textContent = msg;
+                    $('toast').style.opacity = 1;
+                    clearTimeout(toastTimer);
+                    toastTimer = setTimeout( () => $('toast').style.opacity = 0, 850)
+                }
+                document.addEventListener('keydown', e => {
+                    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code))
+                        e.preventDefault();
+                    keys[e.code] = true;
+                    if (e.code === 'KeyP')
+                        pauseGame();
+                    if (e.code === 'Escape' && mode === 'playing')
+                        pauseGame();
+                    if (mode === 'playing')
+                        ensureAudio()
+                }
+                );
+                document.addEventListener('keyup', e => keys[e.code] = false);
+                document.querySelectorAll('[data-key]').forEach(b => {
+                    const k = b.dataset.key;
+                    const on = e => {
+                        e.preventDefault();
+                        keys[k] = true;
+                        ensureAudio()
+                    }
+                    ;
+                    const off = e => {
+                        e.preventDefault();
+                        keys[k] = false
+                    }
+                    ;
+                    b.addEventListener('pointerdown', on);
+                    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, off))
+                }
+                );
+                $('startBtn').onclick = () => startGame(true);
+                $('howBtn').onclick = () => {
+                    hideAll();
+                    $('how').classList.remove('hidden')
+                }
+                ;
+                $('howBack').onclick = showMenu;
+                $('settingsBtn').onclick = () => {
+                    hideAll();
+                    $('settings').classList.remove('hidden')
+                }
+                ;
+                $('settingsBack').onclick = () => {
+                    musicVol = +$('musicVol').value;
+                    fxVol = +$('fxVol').value;
+                    applyAudio();
+                    showMenu()
+                }
+                ;
+                $('settingsMute').onclick = () => {
+                    muted = !muted;
+                    ensureAudio();
+                    applyAudio()
+                }
+                ;
+                $('soundBtn').onclick = () => {
+                    muted = !muted;
+                    ensureAudio();
+                    applyAudio()
+                }
+                ;
+                $('policyBtn').onclick = () => location.href = 'privacy-policy.html';
+                $('pauseBtn').onclick = pauseGame;
+                $('resumeBtn').onclick = pauseGame;
+                $('pauseMenuBtn').onclick = showMenu;
+                $('nextBtn').onclick = nextLevel;
+                $('restartBtn').onclick = () => startGame(true);
+                $('resultMenuBtn').onclick = showMenu;
+                $('fullBtn').onclick = () => {
+                    if (!document.fullscreenElement)
+                        document.documentElement.requestFullscreen?.().catch( () => {}
+                        );
+                    else
+                        document.exitFullscreen?.()
+                }
+                ;
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden && mode === 'playing')
+                        pauseGame()
+                }
+                );
+                resize();
+                showMenu();
+                applyAudio();
+            }
+            )();
+        </script>
+    </body>
+</html>
