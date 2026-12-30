@@ -49,6 +49,8 @@ input[type=range]{width:140px}
 .overlay{align-items:flex-start;overflow:auto;touch-action:pan-y}
 .panel{margin:auto;flex-shrink:0;max-height:none;overflow:visible}
 #probe{position:fixed;top:0;bottom:0;left:0;width:1px;visibility:hidden;pointer-events:none}
+#touchControls button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@media (max-height:500px){.pad{grid-template-columns:44px 44px 44px;grid-template-rows:36px 36px 36px}}
 </style>
 </head>
 <body>
@@ -127,6 +129,8 @@ const $=id=>document.getElementById(id);
 let W=innerWidth,H=innerHeight,dpr=1,last=0,raf=0,mode='menu',level=1,score=0,coins=0,health=100,progress=0,elapsed=0,world=0,shake=0;
 let player={x:0,y:0,vx:0,vy:0,speed:1.8,tilt:0,invuln:0};
 let keys={},shots=[],tagBursts=[],coinItems=[],hazards=[],targets=[],particles=[],clouds=[],landmarks=[];
+const tap={},touch=matchMedia('(pointer:coarse)').matches;
+const viewTop=()=>H<500?95:110,viewGap=()=>H<500?65:115,homeX=()=>H<500?W*.32:Math.max(90,W*.2);
 let fireCooldown=0,tagCooldown=0,spawnClock=0,toastTimer=0;
 let audioCtx=null,musicGain=null,fxGain=null,musicOsc=[],muted=false,musicVol=.25,fxVol=.55;
 const levels=[
@@ -148,9 +152,9 @@ const levels=[
 ];
 const pace=()=>1+(level-1)*.09;
 let rival={hp:12,max:12,dying:0,flash:0};
-function rivalPos(){const top=110,bot=H-115,mid=(top+bot)/2,amp=Math.max(20,(bot-top)*.4);return{x:W*.77+Math.sin(elapsed*1.3)*28,y:mid+Math.sin(elapsed*(.6+level*.04))*amp}}
+function rivalPos(){const top=viewTop(),bot=H-viewGap(),mid=(top+bot)/2,amp=Math.max(20,(bot-top)*.4);return{x:W*.77+Math.sin(elapsed*1.3)*28,y:mid+Math.sin(elapsed*(.6+level*.04))*amp}}
 function hitRival(d,x,y){if(rival.dying)return;rival.hp=Math.max(0,rival.hp-d);rival.flash=.12;score+=10*d;addParticle(x,y,'#ffb13d',8);beep(200,.08,'square');if(rival.hp<=0){const r=rivalPos();rival.dying=1;score+=500;addParticle(r.x,r.y,'#ff6a2a',45);addParticle(r.x,r.y,'#ffe45c',35);addParticle(r.x,r.y,'#555',25);shake=10;beep(80,.5,'sawtooth');toast('F-16 DESTROYED!')}}
-function resize(){W=innerWidth;H=$('probe').offsetHeight||innerHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);player.x=Math.max(90,Math.min(player.x||W*.22,W*.45));player.y=player.y||H*.48;makeScenery()}
+function resize(){W=innerWidth;H=$('probe').offsetHeight||innerHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);player.x=homeX();player.y=player.y||H*.48;makeScenery()}
 addEventListener('resize',resize);
 if(window.ResizeObserver)new ResizeObserver(()=>{if($('probe').offsetHeight!==H){resize();if(mode!=='playing')draw(0)}}).observe($('probe'));
 function makeScenery(){clouds=[];landmarks=[];for(let i=0;i<16;i++)clouds.push({x:Math.random()*W,y:Math.random()*H*.85,s:.5+Math.random()*1.4});for(let i=0;i<10;i++)landmarks.push({x:i*W/4+Math.random()*W,y:H*.78+Math.random()*H*.17,type:i%4})}
@@ -212,9 +216,9 @@ function drawTarget(t){ctx.save();ctx.translate(t.x,t.y);ctx.strokeStyle='#ffdc4
 function update(dt){
  elapsed+=dt;world+=dt*(45+player.speed*26)*pace();player.invuln=Math.max(0,player.invuln-dt);fireCooldown-=dt;tagCooldown-=dt;spawnClock-=dt;
  const accel=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);player.speed=Math.max(.7,Math.min(3.8,player.speed+accel*dt*1.8));
- player.vy=((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*260*(1+(level-1)*.03);player.y+=player.vy*dt;player.y=Math.max(110,Math.min(H-115,player.y));player.tilt=player.vy/(260*(1+(level-1)*.03))*.22;
- if(keys.Space&&fireCooldown<=0){shots.push({x:player.x+54,y:player.y-2,vx:520,life:W/520+.3});fireCooldown=.22;beep(540,.045,'square')}
- if(keys.KeyX&&tagCooldown<=0){tagBursts.push({x:player.x+42,y:player.y,r:7,life:W/240+.2});tagCooldown=1.1;beep(310,.12,'sine')}
+ player.vy=((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*260*(1+(level-1)*.03);player.y+=player.vy*dt;player.y=Math.max(viewTop(),Math.min(H-viewGap(),player.y));player.tilt=player.vy/(260*(1+(level-1)*.03))*.22;
+ if((keys.Space||tap.Space)&&fireCooldown<=0){tap.Space=false;shots.push({x:player.x+54,y:player.y-2,vx:520,life:W/520+.3});fireCooldown=.22;beep(540,.045,'square')}
+ if((keys.KeyX||tap.KeyX)&&tagCooldown<=0){tap.KeyX=false;tagBursts.push({x:player.x+42,y:player.y,r:7,life:W/240+.2});tagCooldown=1.1;beep(310,.12,'sine')}
  spawnClock-=dt;
  if(spawnClock<=0){if(level===1||level===2||Math.random()<.75)coinItems.push({x:W+35,y:110+Math.random()*(H-250),spin:0});if(level>=2&&Math.random()<.3)hazards.push({x:W+40,y:120+Math.random()*(H-250),v:114*pace()});if(level>=3&&Math.random()<.4)targets.push({x:W+40,y:110+Math.random()*(H-230),pulse:0});spawnClock=Math.max(.45,1.1-level*.05)}
  shots.forEach(s=>{s.x+=s.vx*dt;s.life-=dt});
@@ -225,7 +229,8 @@ function update(dt){
  shots.forEach(s=>{hazards.forEach(h=>{if(Math.hypot(s.x-h.x,s.y-h.y)<28){h.dead=true;s.dead=true;score+=50;addParticle(h.x,h.y,'#ffa84d',12)}});targets.forEach(t=>{if(Math.hypot(s.x-t.x,s.y-t.y)<24){t.dead=true;s.dead=true;score+=100;addParticle(t.x,t.y,'#ffed67',15);beep(760,.1,'triangle')}})});
  tagBursts.forEach(b=>{targets.forEach(t=>{if(Math.hypot(b.x-t.x,b.y-t.y)<b.r+14){t.dead=true;score+=120;addParticle(t.x,t.y,'#ffe36a',14);beep(800,.12,'sine')}})});
  const r=rivalPos();rival.flash-=dt;
- shots.forEach(s=>{if(!s.dead&&!rival.dying&&Math.abs(s.x-r.x)<55&&Math.abs(s.y-r.y)<22){s.dead=true;hitRival(1,s.x,s.y)}});
+ if(touch&&!rival.dying)[...shots,...tagBursts].forEach(s=>{const dx=r.x-s.x;if(dx>0&&Math.abs(r.y-s.y)<80)s.y+=Math.max(-170*dt,Math.min(170*dt,r.y-s.y))});
+ shots.forEach(s=>{if(!s.dead&&!rival.dying&&Math.abs(s.x-r.x)<60&&Math.abs(s.y-r.y)<(touch?34:22)){s.dead=true;hitRival(1,s.x,s.y)}});
  tagBursts.forEach(b=>{if(b.life>0&&!rival.dying&&Math.hypot(b.x-r.x,b.y-r.y)<b.r+30){b.life=0;hitRival(3,b.x,b.y)}});
  shots=shots.filter(s=>s.life>0&&s.x<W+40&&!s.dead);tagBursts=tagBursts.filter(b=>b.life>0);coinItems=coinItems.filter(c=>c.x>-40&&!c.dead);hazards=hazards.filter(h=>h.x>-50&&!h.dead);targets=targets.filter(t=>t.x>-50&&!t.dead);
  progress=1-rival.hp/rival.max;
@@ -255,7 +260,7 @@ function draw(dt){
  ctx.restore();
 }
 function loop(ts){if(mode!=='playing')return;let dt=Math.min(.035,(ts-last)/1000||0);last=ts;update(dt);draw(dt);raf=requestAnimationFrame(loop)}
-function startGame(reset=true){if(reset){level=1;score=0;coins=0;health=100;progress=0;elapsed=0;world=0}player={x:Math.max(90,W*.2),y:H*.48,vy:0,speed:1.8,tilt:0,invuln:0};shots=[];tagBursts=[];coinItems=[];hazards=[];targets=[];particles=[];spawnClock=.2;progress=0;rival={hp:10+level,max:10+level,dying:0,flash:0};$('progressBar').style.width='0%';mode='playing';hideAll();$('hud').style.display='block';$('touchControls').style.display='flex';$('missionLine').textContent='LEVEL '+level+' · DESTROY THE F-16'+' · '+pace().toFixed(2)+'× SPEED';ensureAudio();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function startGame(reset=true){if(reset){level=1;score=0;coins=0;health=100;progress=0;elapsed=0;world=0}for(const k in keys)keys[k]=false;tap.Space=tap.KeyX=false;player={x:homeX(),y:H*.48,vy:0,speed:1.8,tilt:0,invuln:0};shots=[];tagBursts=[];coinItems=[];hazards=[];targets=[];particles=[];spawnClock=.2;progress=0;rival={hp:10+level,max:10+level,dying:0,flash:0};$('progressBar').style.width='0%';mode='playing';hideAll();$('hud').style.display='block';$('touchControls').style.display='flex';$('missionLine').textContent='LEVEL '+level+' · DESTROY THE F-16'+' · '+pace().toFixed(2)+'× SPEED';ensureAudio();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function finishLevel(){mode='result';cancelAnimationFrame(raf);$('hud').style.display='none';$('touchControls').style.display='none';$('resultTitle').textContent=level>=levels.length?'SKY ACE — VICTORY!':'MISSION COMPLETE!';$('resultText').textContent='F-16 rival destroyed!';$('resultStats').innerHTML='Score: <b>'+score+'</b> &nbsp; Coins: <b>'+coins+'</b><br>Level completed: <b>'+level+'/'+levels.length+'</b>'; $('nextBtn').style.display=level>=levels.length?'none':'inline-block';$('result').classList.remove('hidden');}
 function endGame(won){mode='result';cancelAnimationFrame(raf);$('hud').style.display='none';$('touchControls').style.display='none';$('resultTitle').textContent=won?'SKY ACE — VICTORY!':'FLIGHT OVER';$('resultText').textContent=won?'All 15 flight challenges completed!':'Your energy meter ran out. Try the flight again.';$('resultStats').innerHTML='Final score: <b>'+score+'</b> &nbsp; Coins: <b>'+coins+'</b><br>Highest level: <b>'+level+'</b>';$('nextBtn').style.display='none';$('result').classList.remove('hidden')}
 function nextLevel(){if(level>=levels.length){endGame(true);return}level++;health=Math.min(100,health+25);progress=0;startGame(false)}
@@ -268,13 +273,14 @@ function applyAudio(){if(musicGain)musicGain.gain.value=muted?0:musicVol;if(fxGa
 function toast(msg){$('toast').textContent=msg;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,850)}
 document.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='KeyP')pauseGame();if(e.code==='Escape'&&mode==='playing')pauseGame();if(mode==='playing')ensureAudio()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
-document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;ensureAudio()};const off=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;tap[k]=true;ensureAudio()};const off=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
 $('startBtn').onclick=()=>startGame(true);$('howBtn').onclick=()=>{hideAll();$('how').classList.remove('hidden')};$('howBack').onclick=showMenu;
 $('settingsBtn').onclick=()=>{hideAll();$('settings').classList.remove('hidden')};$('settingsBack').onclick=()=>{musicVol=+$('musicVol').value;fxVol=+$('fxVol').value;applyAudio();showMenu()};
 $('settingsMute').onclick=()=>{muted=!muted;ensureAudio();applyAudio()};$('soundBtn').onclick=()=>{muted=!muted;ensureAudio();applyAudio()};$('policyBtn').onclick=()=>location.href='privacy-policy.html';
 $('pauseBtn').onclick=pauseGame;$('resumeBtn').onclick=pauseGame;$('pauseMenuBtn').onclick=showMenu;$('nextBtn').onclick=nextLevel;$('restartBtn').onclick=()=>startGame(true);$('resultMenuBtn').onclick=showMenu;
 $('fullBtn').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});else document.exitFullscreen?.()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='playing')pauseGame()});
+addEventListener('contextmenu',e=>e.preventDefault());
 resize();showMenu();applyAudio();if(location.hostname==='appassets.androidplatform.net')$('fullBtn').style.display='none';
 })();
 </script>
